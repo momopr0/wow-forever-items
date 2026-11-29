@@ -186,6 +186,8 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div class="section"><label class="lbl">Armas</label><div class="chips" id="weapChips"></div></div>
     <div class="section"><label class="lbl">Estadísticas</label><div class="chips" id="statChips"></div>
       <details id="moreStats"><summary>Más estadísticas</summary><div class="chips" id="statChips2"></div></details></div>
+    <div class="section"><label class="lbl">Efectos especiales</label><div class="chips" id="fxChips"></div>
+      <details id="moreFx"><summary>Más efectos especiales</summary><div class="chips" id="fxChips2"></div></details></div>
     <div class="section"><label class="lbl">El item debe tener</label>
       <div class="seg" id="modeSeg"><button data-m="all" class="on">Todas</button><button data-m="any">Al menos una</button></div></div>
     <div class="section"><label class="lbl">Ranura</label><select id="slotSel"></select></div>
@@ -335,10 +337,31 @@ const ARMOR_T=[["Cloth","Tela"],["Leather","Cuero"],["Mail","Malla"],["Plate","P
 const WEAP_T=[["Dagger","Daga"],["One-Handed Sword","Espada 1M"],["Two-Handed Sword","Espada 2M"],["One-Handed Mace","Maza 1M"],["Two-Handed Mace","Maza 2M"],["One-Handed Axe","Hacha 1M"],["Two-Handed Axe","Hacha 2M"],["Staff","Bastón"],["Polearm","Arma de asta"],["Fist Weapon","Puño"],["Wand","Varita"],["Bow","Arco"],["Gun","Arma de fuego"],["Crossbow","Ballesta"],["Thrown","Arrojadiza"],["Fishing Pole","Caña"],["Miscellaneous","Otras"],["Exotic","Exótica"]];
 const TL=Object.fromEntries([...ARMOR_T.map(a=>["A:"+a[0],a[1]]),...WEAP_T.map(a=>["W:"+a[0],a[1]])]);
 const STATS=[["sta","Aguante",["aguante","stamina","resistencia","sta"]],["agi","Agilidad",["agilidad","agility","agi"]],["int","Intelecto",["intelecto","intellect","inteligencia","int"]],["str","Fuerza",["fuerza","strength","str"]],["spi","Espíritu",["espiritu","spirit"]],
- ["crit","Crítico",["critico","crit"]],["hit","Golpe",["golpe","hit","acierto"]],["ap","P. ataque",["poder de ataque","attack power","ap"]],["sp","Daño y sanación",["poder con hechizos","poder de hechizos","spell power","sp","dano de hechizos"]],["heal","Sanación",["sanacion","curacion","healing"]],["sd","Daño hechizos",["spell damage"]],["mp5","Maná/5s",["mp5","mana"]],["def","Defensa",["defensa","defense"]]];
-const STATS2=[["dodge","Esquivar",["esquivar","esquiva","dodge"]],["parry","Parada",["parada","parry"]],["block","Bloqueo",["bloqueo","block"]],["bv","Valor bloqueo",["valor de bloqueo"]],["exp","Pericia",["pericia","expertise"]],["haste","Celeridad",["celeridad","haste"]],["rap","P. ataque a dist.",["ataque a distancia"]],["hp5","Salud/5s",["hp5"]],["spen","Pen. hechizos",["penetracion"]],["barm","Armadura extra",["armadura extra"]],
+ ["crit","Crítico",["critico","crit"]],["hit","Golpe",["golpe","hit","acierto"]],["ap","P. ataque",["poder de ataque","attack power","ap"]],["sp","Daño y sanación",["poder con hechizos","poder de hechizos","spell power","sp","dano de hechizos"]],["heal","Sanación",["sanacion","curacion","healing"]],["sd","Daño hechizos",["spell damage"]],["mp5","Maná/5s",["mp5","mana"]],["def","Defensa",["defensa","defense"]],["dodge","Esquivar",["esquivar","esquiva","dodge"]],["parry","Parada",["parada","parry"]],["block","Bloqueo",["bloqueo","block"]]];
+const STATS2=[["bv","Valor bloqueo",["valor de bloqueo"]],["exp","Pericia",["pericia","expertise"]],["haste","Celeridad",["celeridad","haste"]],["rap","P. ataque a dist.",["ataque a distancia"]],["hp5","Salud/5s",["hp5"]],["spen","Pen. hechizos",["penetracion"]],["barm","Armadura extra",["armadura extra"]],
  ["dps","DPS de arma",["dps"]],["arm","Armadura total",["armadura total"]],["rfire","Res. fuego",["resistencia al fuego","res fuego"]],["rfrost","Res. escarcha",["res escarcha"]],["rnat","Res. naturaleza",["res naturaleza"]],["rsha","Res. sombras",["res sombras"]],["rarc","Res. arcana",["res arcana"]]];
 const ALLST=[...STATS,...STATS2]; const SL=Object.fromEntries(ALLST.map(s=>[s[0],s[1]]));
+const FX=[
+ ["any","Cualquier efecto",["efecto especial","efectos especiales","especial"],/./],
+ ["use","Activable (Uso)",["activable","activables","uso","use"],/\bUse:/i],
+ ["thorns","Púas / Reflejo",["puas","pua","espinas","reflejo","thorns","reflect"],/(?:inflict|deal|caus)\w*[^.|]*(?:damage|back)[^.|]*(?:attacker|strikes you|hits you|when hit)|reflects? \w+ spells|spikes sprout|releases an electrical charge that damages/i],
+ ["shield","Escudo / Absorción",["escudo absorcion","absorcion","absorbe","barrera","absorb","shield"],/(?:use:|chance on hit:|chance of getting)[^|]*(?:absorbs?|shield of force|holy shield|spell shield)|provides? the target with a shield that absorbs/i],
+ ["proc","Al golpear (Proc)",["proc","al golpear","chance on hit"],/Chance on hit:|on hit\b|on a successful melee attack|on striking the enemy|adds? \d+ \w+ damage to your (?:melee|weapon) attack|your (?:melee |spell )?attacks have a chance|your spells have a chance/i],
+ ["heal","Curación / Robo vida",["curacion","robo de vida","lifesteal","leech"],/\bheal(?:s|ing)?\b|restore[^.|]*health|steal[^.|]*life|lifesteal|drain[^.|]*life|leech|health every|health over/i],
+ ["speed","Velocidad / Mov.",["velocidad","movimiento","speed","correr"],/run speed|movement speed|swim speed|mount speed|sprint|teleport|blink|feather fall|slow fall|water breathing|ghost wolf/i],
+ ["cc","Control / Aturdir",["aturdir","stun","ralentizar","slow","miedo","fear","control"],/\bstun|slow(?:s|ing)?\b|snare|root|immobiliz|fear|sleep|incapacit|silence|disarm|knock|daze|chill|freeze|polymorph|blind|charm|taunt|interrupt/i],
+ ["dispel","Inmunidad / Limpiar",["inmune","inmunidad","limpiar","dispel"],/\bimmune\b|removes? [^.|]*(?:effect|poison|disease|curse|magic)|dispels?|breaks? /i]];
+const FX2=[
+ ["resource","Maná / Ira / Energía",["ira","energia","rage","energy","restaurar mana"],/restore[^.|]*mana|mana every|mana over|increase rage|rage by|energy by|gain[^.|]*(?:mana|rage|energy)|mana cost/i],
+ ["buff","Buff temporal",["buff","aumento temporal"],/(?:use:|chance on hit:)[^|]*increases? (?:your )?(?:attack power|spell|damage|healing|strength|agility|stamina|intellect|spirit|armor|critical|haste|dodge|parry|block|defense|resistance|all stats)/i],
+ ["mitig","Reducción de daño",["reduccion de dano","invulnerable"],/reduces? (?:your )?damage taken|invulnerable to/i],
+ ["summon","Invocación / Mascota",["invocar","invocacion","mascota","summon"],/\bsummon|calls forth|companion|guardian|mechanical|dragonling|yeti/i],
+ ["vs_type","Daño vs tipo",["no muertos","demonios","bestias","undead","demons"],/\bvs\.?\s+(?:undead|demons?|beasts?|dragonkin|elementals?|giants?|humanoids?|mechanical|plants?|aquatic)|against (?:undead|demons?|beasts?|dragonkin|elementals?|giants?)/i],
+ ["ability","Mejora habilidades",["habilidad","habilidades","cooldown"],/reduces? the (?:cooldown|rage cost|mana cost|energy cost) of|increases? the (?:damage|healing|amount|duration|range|speed|critical|holy damage)[^.|]*(?:of your|by your|done by your|absorbed by)/i],
+ ["wskill","Habilidad armas",["habilidad con armas","weapon skill"],/\+\d+\s+(?:two-handed )?(?:swords|axes|maces|daggers|bows|guns|crossbows|staves|polearms|fist|unarmed) skill|increased (?:swords|axes|maces|daggers|bows|guns|crossbows|staves|polearms|fist|two-handed|unarmed|weapon)/i],
+ ["prof","Profesiones / Sigilo",["pesca","sigilo","profesion","fishing","stealth"],/fishing|skinning|herbalism|mining|lockpicking|engineering|stealth|detect|track|treasure|pickpocket/i]];
+const ALLFX=[...FX,...FX2]; const FXL=Object.fromEntries(ALLFX.map(f=>[f[0],f[1]]));
+function parseFx(raw){const s=new Set();if(!raw)return s;for(const f of ALLFX)if(f[3].test(raw))s.add(f[0]);return s;}
 const SLOT_ES={"Head":"Cabeza","Neck":"Cuello","Shoulder":"Hombros","Shirt":"Camisa","Chest":"Pecho","Waist":"Cintura","Legs":"Piernas","Feet":"Pies","Wrist":"Muñecas","Hands":"Manos","Finger":"Dedo","Trinket":"Abalorio","Back":"Espalda","Shield":"Escudo","Held In Off-hand":"Sostener mano izq.","Relic":"Reliquia","Tabard":"Tabardo","Main Hand":"Mano derecha","Off Hand":"Mano izquierda","One-Hand":"Una mano","Two-Hand":"Dos manos","Ranged":"A distancia","Thrown":"Arrojadiza"};
 const SLOT_AL={head:"Head",helm:"Head",neck:"Neck",shoulder:"Shoulder",shoulders:"Shoulder",chest:"Chest",waist:"Waist",belt:"Waist",legs:"Legs",feet:"Feet",boots:"Feet",wrist:"Wrist",bracers:"Wrist",hands:"Hands",gloves:"Hands",ring:"Finger",rings:"Finger",trinket:"Trinket",trinkets:"Trinket",cloak:"Back",back:"Back",cabeza:"Head",casco:"Head",yelmo:"Head",cuello:"Neck",collar:"Neck",amuleto:"Neck",hombros:"Shoulder",hombreras:"Shoulder",pecho:"Chest",peto:"Chest",tunica:"Chest",cintura:"Waist",cinturon:"Waist",faja:"Waist",piernas:"Legs",pantalones:"Legs",grebas:"Legs",pies:"Feet",botas:"Feet",munecas:"Wrist",brazales:"Wrist",manos:"Hands",guantes:"Hands",anillo:"Finger",anillos:"Finger",dedo:"Finger",abalorio:"Trinket",abalorios:"Trinket",capa:"Back",espalda:"Back",capas:"Back"};
 const ARMOR_AL={tela:"Cloth",cloth:"Cloth",cuero:"Leather",leather:"Leather",malla:"Mail",mail:"Mail",placas:"Plate",placa:"Plate",plate:"Plate",escudo:"Shield",escudos:"Shield"};
@@ -465,19 +488,19 @@ const isTouch=matchMedia("(hover: none)").matches;
 
 /* ===================== BUSCADOR ===================== */
 let shown=PAGE,lastRes=[];
-const S={types:new Set(),stats:new Set(),mode:"all",slot:"",q:0,lvlMin:"",lvlMax:"",src:new Set(),hideEst:false,myLvl:false,myClass:false,ahOnly:false,name:"",sort:"l",dir:-1};
+const S={types:new Set(),stats:new Set(),fx:new Set(),mode:"all",slot:"",q:0,lvlMin:"",lvlMax:"",src:new Set(),hideEst:false,myLvl:false,myClass:false,ahOnly:false,name:"",sort:"l",dir:-1};
 function chips(el,list,set,prefix=""){ $(el).innerHTML=list.map(x=>`<button class="chip" data-v="${prefix}${x[0]}">${x[1]}</button>`).join("");
   $(el).onclick=e=>{const b=e.target.closest(".chip");if(!b)return;toggle(S[set],b.dataset.v);shown=PAGE;render();};}
 function buildSearch(){
   chips("armorChips",ARMOR_T,"types","A:"); chips("weapChips",WEAP_T,"types","W:");
-  chips("statChips",STATS,"stats"); chips("statChips2",STATS2,"stats"); chips("srcChips",SRC,"src");
+  chips("statChips",STATS,"stats"); chips("statChips2",STATS2,"stats"); chips("fxChips",FX,"fx"); chips("fxChips2",FX2,"fx"); chips("srcChips",SRC,"src");
   const slots=[...new Set(ITEMS.map(i=>i.s))].sort((a,b)=>(SLOT_ES[a]||a).localeCompare(SLOT_ES[b]||b));
   $("slotSel").innerHTML=`<option value="">Todas</option>`+slots.map(s=>`<option value="${esc(s)}">${esc(SLOT_ES[s]||s)}</option>`).join("");
   $("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;shown=PAGE;render();};
   const on=(id,ev,k,f=v=>v)=>$(id).addEventListener(ev,e=>{S[k]=f(e.target.type==="checkbox"?e.target.checked:e.target.value);shown=PAGE;render();});
   on("slotSel","change","slot");on("qualSel","change","q",Number);on("lvlMin","input","lvlMin");on("lvlMax","input","lvlMax");on("nameInput","input","name");
   on("hideEst","change","hideEst");on("ahOnly","change","ahOnly");on("myLvl","change","myLvl");on("myClass","change","myClass");
-  $("resetBtn").onclick=()=>{Object.assign(S,{types:new Set(),stats:new Set(),mode:"all",slot:"",q:0,lvlMin:"",lvlMax:"",src:new Set(),hideEst:false,myLvl:false,myClass:false,ahOnly:false,name:"",sort:"l",dir:-1});$("cmdInput").value="";$("nameInput").value="";$("parseNote").textContent="";shown=PAGE;render();};
+  $("resetBtn").onclick=()=>{Object.assign(S,{types:new Set(),stats:new Set(),fx:new Set(),mode:"all",slot:"",q:0,lvlMin:"",lvlMax:"",src:new Set(),hideEst:false,myLvl:false,myClass:false,ahOnly:false,name:"",sort:"l",dir:-1});$("cmdInput").value="";$("nameInput").value="";$("parseNote").textContent="";shown=PAGE;render();};
   $("cmdBtn").onclick=runCommand;$("cmdInput").onkeydown=e=>{if(e.key==="Enter")runCommand();};
   $("moreBtn").onclick=()=>{shown+=PAGE;render(true);};$("copyBtn").onclick=copyRes;
   $("tbody").addEventListener("click",e=>{const tr=e.target.closest("tr");if(tr)detail(lastRes[+tr.dataset.ix]);});
@@ -488,14 +511,16 @@ function buildSearch(){
 function syncSearch(){
   document.querySelectorAll("#armorChips .chip,#weapChips .chip").forEach(b=>b.classList.toggle("on",S.types.has(b.dataset.v)));
   document.querySelectorAll("#statChips .chip,#statChips2 .chip").forEach(b=>b.classList.toggle("on",S.stats.has(b.dataset.v)));
+  document.querySelectorAll("#fxChips .chip,#fxChips2 .chip").forEach(b=>b.classList.toggle("on",S.fx.has(b.dataset.v)));
   document.querySelectorAll("#srcChips .chip").forEach(b=>b.classList.toggle("on",S.src.has(b.dataset.v)));
   document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.mode));
   $("slotSel").value=S.slot;$("qualSel").value=String(S.q);$("lvlMin").value=S.lvlMin;$("lvlMax").value=S.lvlMax;
   $("hideEst").checked=S.hideEst;$("ahOnly").checked=S.ahOnly;$("myLvl").checked=S.myLvl;$("myClass").checked=S.myClass;$("myLvlN").textContent=CH.lvl;
   if(STATS2.some(s=>S.stats.has(s[0])))$("moreStats").open=true;
+  if(FX2.some(f=>S.fx.has(f[0])))$("moreFx").open=true;
 }
 function filterSearch(){
-  const want=[...S.stats],lmin=S.lvlMin===""?-1:+S.lvlMin,lmax=S.lvlMax===""?999:+S.lvlMax,nm=norm(S.name),srcs=[...S.src];
+  const want=[...S.stats],wantFx=[...S.fx],lmin=S.lvlMin===""?-1:+S.lvlMin,lmax=S.lvlMax===""?999:+S.lvlMax,nm=norm(S.name),srcs=[...S.src];
   const r=ITEMS.filter(i=>{
     if(S.types.size&&!S.types.has(key(i)))return false;
     if(S.slot&&i.s!==S.slot)return false;
@@ -507,6 +532,7 @@ function filterSearch(){
     if(S.myClass&&!canUse(i))return false;
     if(srcs.length&&!srcs.some(s=>(i.so||"").includes(s)))return false;
     if(want.length){const h=want.map(k=>sv(i,k)>0);if(S.mode==="all"?!h.every(Boolean):!h.some(Boolean))return false;}
+    if(wantFx.length){const h=wantFx.map(k=>i._fx&&i._fx.has(k));if(S.mode==="all"?!h.every(Boolean):!h.some(Boolean))return false;}
     if(nm&&!i._n.includes(nm))return false;
     return true;});
   const k=(S.sort==="sum"&&!want.length)?"l":S.sort,d=S.dir;
@@ -515,8 +541,9 @@ function filterSearch(){
   return r;
 }
 function statLine(i,hl){return Object.entries(i.st).map(([k,v])=>`<span class="${hl&&hl.has(k)?"hit":""}">+${v} ${SL[k]||k}</span>`).join("");}
+function fxLine(i,hl){if(!i.e)return "";const tags=[...(i._fx||[])].filter(k=>k!=="any");const show=hl&&hl.size?tags.filter(k=>hl.has(k)):tags.slice(0,2);const list=show.length?show:["any"];return list.map(k=>`<span class="${hl&&hl.has(k)?"hit":""}" style="color:var(--q2);border-color:#2c5e2c" title="${esc(i.e)}">✦ ${FXL[k]||"Efecto"}</span>`).join("");}
 function render(more){
-  if(!ITEMS.length)return; syncSearch(); const r=filterSearch(); lastRes=r; const want=[...S.stats];
+  if(!ITEMS.length)return; syncSearch(); const r=filterSearch(); lastRes=r; const want=[...S.stats]; const wantFx=[...S.fx];
   const cols=[["n","Item"],["t","Tipo"],["s","Ranura"],["r","Nivel"],["l","ilvl"],...want.map(k=>[k,SL[k]]),["st","Estadísticas"]];
   $("thead").innerHTML=cols.map(c=>`<th data-k="${c[0]}">${c[1]}${S.sort===c[0]?(S.dir<0?" ▾":" ▴"):""}</th>`).join("");
   $("thead").onclick=e=>{const th=e.target.closest("th");if(!th)return;const k=th.dataset.k;if(k==="t"||k==="s"||k==="st")return;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=k==="n"?1:-1;}render();};
@@ -525,12 +552,13 @@ function render(more){
     <td><span class="tag">${TL[key(i)]||esc(i.t)}</span></td><td>${esc(SLOT_ES[i.s]||i.s)}</td>
     <td class="num" style="${i.er>CH.lvl?"color:#ff7070":""}">${i.r||`<span style="color:#888" title="sin requisito">~${i.er}</span>`}</td><td class="num">${i.l}</td>
     ${want.map(k=>`<td class="num">${sv(i,k)?(k==="dps"||k==="arm"?"":"+")+sv(i,k):"<span style='color:#555'>—</span>"}</td>`).join("")}
-    <td class="stats">${statLine(i,S.stats)}${i.a?`<span>${i.a} armadura</span>`:""}${i.dps?`<span>${i.dps} DPS</span>`:""}</td></tr>`).join("");
+    <td class="stats">${statLine(i,S.stats)}${fxLine(i,S.fx)}${i.a?`<span>${i.a} armadura</span>`:""}${i.dps?`<span>${i.dps} DPS</span>`:""}</td></tr>`).join("");
   $("loading").hidden=true;$("tbl").hidden=!r.length;$("empty").hidden=!!r.length;$("more").hidden=r.length<=shown;
   $("moreBtn").textContent=`Mostrar más (${Math.min(shown,r.length)} de ${r.length})`;
   const tt=S.types.size?[...S.types].map(t=>TL[t]).join(" + "):"todos los tipos";
   const sx=want.length?(S.mode==="all"?" · con ":" · con alguna de: ")+want.map(k=>SL[k]).join(", "):"";
-  $("summaryText").innerHTML=`<b>${r.length.toLocaleString(EN?"en":"es")}</b> items · ${tt}${sx}${S.myLvl?" · hasta nivel "+CH.lvl:""}`;
+  const fxx=wantFx.length?" · efecto: "+wantFx.map(k=>FXL[k]).join(", "):"";
+  $("summaryText").innerHTML=`<b>${r.length.toLocaleString(EN?"en":"es")}</b> items · ${tt}${sx}${fxx}${S.myLvl?" · hasta nivel "+CH.lvl:""}`;
   if(!more)$("tablewrap").scrollTop=0;
 }
 function detail(i){
@@ -547,15 +575,16 @@ function detail(i){
 }
 function runCommand(){
   const t=" "+norm($("cmdInput").value).replace(/[,.;:!?()]/g," ")+" ";if(!t.trim())return;
-  const has=w=>t.includes(" "+norm(w)+" ");const types=new Set(),stats=new Set();let slot="";
+  const has=w=>t.includes(" "+norm(w)+" ");const types=new Set(),stats=new Set(),fx=new Set();let slot="";
   for(const[w,a]of Object.entries(ARMOR_AL))if(has(w))types.add("A:"+a);
   for(const[w,a]of Object.entries(WEAP_AL))if(has(w))types.add("W:"+a);
   if(has("espada")||has("espadas")||has("sword")||has("swords"))["One-Handed Sword","Two-Handed Sword"].forEach(x=>types.add("W:"+x));
   if(has("maza")||has("mazas")||has("mace")||has("maces"))["One-Handed Mace","Two-Handed Mace"].forEach(x=>types.add("W:"+x));
   if(has("hacha")||has("hachas")||has("axe")||has("axes"))["One-Handed Axe","Two-Handed Axe"].forEach(x=>types.add("W:"+x));
   for(const s of ALLST)for(const al of s[2])if(has(al)){stats.add(s[0]);break;}
+  for(const f of ALLFX)for(const al of f[2])if(has(al)){fx.add(f[0]);break;}
   for(const[w,s]of Object.entries(SLOT_AL))if(has(w)){slot=s;break;}
-  S.types=types;S.stats=stats;S.slot=slot;S.mode=/ (alguna|cualquiera|al menos una|any) /.test(t)?"any":"all";
+  S.types=types;S.stats=stats;S.fx=fx;S.slot=slot;S.mode=/ (alguna|cualquiera|al menos una|any) /.test(t)?"any":"all";
   const lv=t.match(/(?:nivel|level|lvl)\s*(\d+)(?:\s*(?:a|-|al|hasta|y|to)\s*(\d+))?/);
   if(lv){S.lvlMin=lv[1];S.lvlMax=lv[2]||lv[1];}else{S.lvlMin="";S.lvlMax="";}
   S.myLvl=/ (mi nivel|puedo usar|my level) /.test(t)||S.myLvl;S.myClass=/ (mi clase|my class) /.test(t)||S.myClass;
@@ -563,6 +592,7 @@ function runCommand(){
   S.sort=stats.size?"sum":"l";S.dir=-1;
   const p=[];if(types.size)p.push("tipo: "+[...types].map(x=>TL[x]).join(", "));
   if(stats.size)p.push("stats: "+[...stats].map(k=>SL[k]).join(", ")+(S.mode==="all"?" (todas)":" (al menos una)"));
+  if(fx.size)p.push("efectos: "+[...fx].map(k=>FXL[k]).join(", "));
   if(slot)p.push("ranura: "+SLOT_ES[slot]);if(lv)p.push("nivel "+S.lvlMin+(S.lvlMax!==S.lvlMin?"–"+S.lvlMax:""));if(S.q)p.push("calidad ≥ "+QN[S.q]);
   $("parseNote").textContent=p.length?"Entendí → "+p.join(" · "):"No reconocí tipos ni estadísticas; usa los filtros de la izquierda.";
   shown=PAGE;render();
@@ -1096,7 +1126,7 @@ window.addEventListener("hashchange",route);
     if(!EN){try{TES=await fetch("talents_es.json").then(r=>r.json());}catch{}}
     try{SRC_EN=await fetch("src_en.json").then(r=>r.json());if(!EN)SRC_L=await fetch(`src_${LANG}.json`).then(r=>r.json());}catch{}
     let names={};if(!EN){try{names=await fetch(`names_${LANG}.json`).then(r=>r.json());const alt=await fetch(`names_${LANG==="esMX"?"esES":"esMX"}.json`).then(r=>r.json());for(const k in alt)if(!names[k])names[k]=alt[k];}catch{}}
-    ITEMS.forEach(i=>{i.src=srcText(i);if(i.e)i.e=i.e.split(" | ").map(effText).join(" | ");i.er=i.r>1?i.r:(i.h||Math.max(1,Math.min(60,i.l-5)));i.en=i.n;if(names[i.i])i.n=names[i.i];i._n=norm(i.n+" "+i.en+" "+(i.set||"")+" "+(i.src||"")+" "+(i.e||""));BYID.set(i.i,i);});
+    ITEMS.forEach(i=>{i.src=srcText(i);i._fx=parseFx(i.e);if(i.e)i.e=i.e.split(" | ").map(effText).join(" | ");i.er=i.r>1?i.r:(i.h||Math.max(1,Math.min(60,i.l-5)));i.en=i.n;if(names[i.i])i.n=names[i.i];i._n=norm(i.n+" "+i.en+" "+(i.set||"")+" "+(i.src||"")+" "+(i.e||""));BYID.set(i.i,i);});
     $("cLang").innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");$("cLang").value=LANG;
     $("cLang").onchange=e=>{const v=e.target.value;try{localStorage.setItem("wowf_lang",v);}catch{}window.name="wowf_lang="+v;location.reload();};
     const saved=store("wowf_char");if(saved&&saved.cls&&CD.classes[saved.cls])Object.assign(CH,saved);
