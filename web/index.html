@@ -345,6 +345,7 @@ const STATS2=[["bv","Valor bloqueo",["valor de bloqueo"]],["exp","Pericia",["per
 const ALLST=[...STATS,...STATS2]; const SL=Object.fromEntries(ALLST.map(s=>[s[0],s[1]]));
 const FX=[
  ["any","Cualquier efecto",["efecto especial","efectos especiales","especial"],/./],
+ ["equip","Pasivo (Equipar)",["pasivo","pasivos","equipar","equip"],/\bEquip:/i],
  ["use","Activable (Uso)",["activable","activables","uso","use"],/\bUse:/i],
  ["thorns","Púas / Reflejo",["puas","pua","espinas","reflejo","thorns","reflect"],/(?:inflict|deal|caus)\w*[^.|]*(?:damage|back)[^.|]*(?:attacker|strikes you|hits you|when hit)|reflects? \w+ spells|spikes sprout|releases an electrical charge that damages/i],
  ["shield","Escudo / Absorción",["escudo absorcion","absorcion","absorbe","barrera","absorb","shield"],/(?:use:|chance on hit:|chance of getting)[^|]*(?:absorbs?|shield of force|holy shield|spell shield)|provides? the target with a shield that absorbs/i],
