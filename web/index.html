@@ -946,12 +946,12 @@ function autoEquip(){
   if(!a.prio.length){$("apMsg").innerHTML='<span style="color:#ff7070">Elige al menos una estadística.</span>';return;}
   const pool=autoPool();const LK=CH.locked||{};const isL=s=>LK[s]&&CH.gear[s];const used=new Set(Object.keys(LK).filter(isL).map(s=>CH.gear[s]));const pick={};
   const cand=slot=>pool.filter(i=>fitsSlot(i,slot)&&!used.has(i.i));
-  const best=(list,pref)=>{let b=null,bs=-1;for(const i of list){const s=pRank(i)+(pref&&i.set===pref?1e9:0);if(s>bs){bs=s;b=i;}}return b&&(matchCount(b)>0||(a.set&&b.set===a.set))?b:null;};
+  const onlyFx=selStats().length>0&&selStats().every(k=>k.startsWith("fx:"));
+  const best=(list,pref)=>{let b=null,bs=-1;for(const i of list){if(onlyFx&&matchCount(i)<selStats().length)continue;const s=pRank(i)+(pref&&i.set===pref?1e9:0);if(s>bs){bs=s;b=i;}}return b&&(matchCount(b)>0||(a.set&&b.set===a.set))?b:null;};
   const slots=PD.map(p=>p[0]).filter(s=>!["main","off","ranged"].includes(s)||a.weap).filter(s=>!(a.empty&&CH.gear[s])).filter(s=>!isL(s));
   const lockedMain=isL("main")?BYID.get(CH.gear.main):null,lockedOff=isL("off");
   const byDps=list=>list.filter(i=>i.dps).sort((x,y)=>y.dps-x.dps)[0]||null;
   const dpsPicked=[];
-  const onlyFx=selStats().length>0&&selStats().every(k=>k.startsWith("fx:"));
   for(const s of slots){if(["main","off"].includes(s))continue;let b=best(cand(s),a.set);if(!b&&s==="ranged"&&!onlyFx){b=byDps(cand(s));if(b)dpsPicked.push(PDK[s][1]);}if(b){pick[s]=b;used.add(b.i);}}
   if(a.weap&&lockedMain&&lockedMain.s!=="Two-Hand"&&!lockedOff&&slots.includes("off")){const o=best(cand("off"),a.set);if(o)pick.off=o;}
   else if(a.weap&&!lockedMain&&!(a.empty&&(CH.gear.main||CH.gear.off))){
