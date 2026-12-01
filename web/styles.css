@@ -326,6 +326,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--gold); }
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   transition: background 0.12s, border-color 0.12s;
 }
 .chip:hover { border-color: var(--bronze-hi); }
@@ -1096,6 +1099,7 @@ dialog {
   padding: 0;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
 }
+dialog#autoDlg { max-width: 1060px; }
 dialog#detailDlg { max-width: 520px; }
 dialog#codeDlg { max-width: 560px; }
 dialog::backdrop { background: rgba(4, 6, 10, 0.74); backdrop-filter: blur(3px); }
@@ -1173,14 +1177,61 @@ dialog::backdrop { background: rgba(4, 6, 10, 0.74); backdrop-filter: blur(3px);
 /* Auto-equip modal grid */
 .auto-grid {
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr 1fr;
-  gap: 16px;
+  grid-template-columns: 1.45fr 0.95fr 1fr;
+  gap: 14px;
+  align-items: stretch;
 }
 .auto-step {
   background: var(--panel-in);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.stat-grid .chip {
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.chip-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+.chip.on .chip-ico {
+  background: rgba(216, 178, 90, 0.18);
+  border-color: rgba(216, 178, 90, 0.45);
+}
+.chip-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 .plist2 {
   margin: 0;
@@ -1200,8 +1251,19 @@ dialog::backdrop { background: rgba(4, 6, 10, 0.74); backdrop-filter: blur(3px);
   border-radius: 7px;
   padding: 5px 7px;
 }
-.plist2 li .p { color: var(--gold2); font-weight: 700; width: 22px; font-size: 12px; }
-.plist2 li .n { flex: 1; font-weight: 600; font-size: 13px; }
+.plist2 li .p { color: var(--gold2); font-weight: 700; width: 22px; font-size: 12px; flex: 0 0 auto; }
+.plist2 li .n {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .plist2 li button {
   background: var(--panel-in);
   border: 1px solid var(--line);
@@ -1288,6 +1350,7 @@ dialog::backdrop { background: rgba(4, 6, 10, 0.74); backdrop-filter: blur(3px);
 }
 @media (max-width: 480px) {
   .paperdoll-grid { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: 1fr; }
   .main-nav a { padding: 7px 10px; font-size: 12.5px; }
   .stats-tabs { grid-template-columns: repeat(2, 1fr); }
 }

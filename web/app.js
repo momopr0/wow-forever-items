@@ -28,6 +28,18 @@ const FX2=[
  ["wskill","Habilidad armas",["habilidad con armas","weapon skill"],/\+\d+\s+(?:two-handed )?(?:swords|axes|maces|daggers|bows|guns|crossbows|staves|polearms|fist|unarmed) skill|increased (?:swords|axes|maces|daggers|bows|guns|crossbows|staves|polearms|fist|two-handed|unarmed|weapon)/i],
  ["prof","Profesiones / Sigilo",["pesca","sigilo","profesion","fishing","stealth"],/fishing|skinning|herbalism|mining|lockpicking|engineering|stealth|detect|track|treasure|pickpocket/i]];
 const ALLFX=[...FX,...FX2]; const FXL=Object.fromEntries(ALLFX.map(f=>[f[0],f[1]]));
+const STAT_ICO={
+  agi:"🪶",sta:"❤️",barm:"🪨",arm:"🛡️",block:"🔰",haste:"⚡",crit:"🎯",sd:"🔥",sp:"🔮",def:"🏰",
+  dps:"🗡️",spi:"✨",dodge:"💨",str:"💪",hit:"🏹",int:"🧠",mp5:"💧",ap:"⚔️",rap:"🎯",parry:"🤺",
+  spen:"🌀",exp:"🎖️",rarc:"✴️",rfrost:"❄️",rfire:"🔥",rnat:"🌿",rsha:"🌑",hp5:"🩹",heal:"💚",bv:"🧱"
+};
+const FX_ICO={
+  any:"✦",equip:"🔷",use:"▶️",thorns:"🌵",shield:"🛡️",proc:"⚡",heal:"💚",speed:"👟",cc:"⛓️",
+  dispel:"🫧",resource:"💧",buff:"⬆️",mitig:"🧱",summon:"🐺",vs_type:"💀",ability:"🌟",wskill:"🗡️",prof:"🧭"
+};
+const statIco=k=>STAT_ICO[k]||"◆";
+const fxIco=k=>FX_ICO[k]||"✦";
+const alphaSort=list=>[...list].sort((a,b)=>a[1].localeCompare(b[1],EN?"en":"es",{sensitivity:"base"}));
 function parseFx(raw){const s=new Set();if(!raw)return s;for(const f of ALLFX)if(f[3].test(raw))s.add(f[0]);return s;}
 const SLOT_ES={"Head":"Cabeza","Neck":"Cuello","Shoulder":"Hombros","Shirt":"Camisa","Chest":"Pecho","Waist":"Cintura","Legs":"Piernas","Feet":"Pies","Wrist":"Muñecas","Hands":"Manos","Finger":"Dedo","Trinket":"Abalorio","Back":"Espalda","Shield":"Escudo","Held In Off-hand":"Sostener mano izq.","Relic":"Reliquia","Tabard":"Tabardo","Main Hand":"Mano derecha","Off Hand":"Mano izquierda","One-Hand":"Una mano","Two-Hand":"Dos manos","Ranged":"A distancia","Thrown":"Arrojadiza"};
 const SLOT_AL={head:"Head",helm:"Head",neck:"Neck",shoulder:"Shoulder",shoulders:"Shoulder",chest:"Chest",waist:"Waist",belt:"Waist",legs:"Legs",feet:"Feet",boots:"Feet",wrist:"Wrist",bracers:"Wrist",hands:"Hands",gloves:"Hands",ring:"Finger",rings:"Finger",trinket:"Trinket",trinkets:"Trinket",cloak:"Back",back:"Back",cabeza:"Head",casco:"Head",yelmo:"Head",cuello:"Neck",collar:"Neck",amuleto:"Neck",hombros:"Shoulder",hombreras:"Shoulder",pecho:"Chest",peto:"Chest",tunica:"Chest",cintura:"Waist",cinturon:"Waist",faja:"Waist",piernas:"Legs",pantalones:"Legs",grebas:"Legs",pies:"Feet",botas:"Feet",munecas:"Wrist",brazales:"Wrist",manos:"Hands",guantes:"Hands",anillo:"Finger",anillos:"Finger",dedo:"Finger",abalorio:"Trinket",abalorios:"Trinket",capa:"Back",espalda:"Back",capas:"Back"};
@@ -238,8 +250,9 @@ function detail(i){
 /* ===================== BUSCADOR ===================== */
 let shown=PAGE,lastRes=[];
 const S={types:new Set(),stats:new Set(),fx:new Set(),mode:"all",slot:"",q:0,lvlMin:"",lvlMax:"",src:new Set(),hideEst:false,myLvl:false,myClass:false,ahOnly:false,name:"",sort:"l",dir:-1};
-function chips(el,list,set,prefix=""){
-  $(el).innerHTML=list.map(x=>`<button type="button" class="chip" data-v="${prefix}${x[0]}" aria-pressed="false">${x[1]}</button>`).join("");
+function chips(el,list,set,prefix="",icoFn=null){
+  const items=icoFn?alphaSort(list):list;
+  $(el).innerHTML=items.map(x=>`<button type="button" class="chip" data-v="${prefix}${x[0]}" aria-pressed="false">${icoFn?`<span class="chip-ico" aria-hidden="true">${icoFn(x[0])}</span>`:""}<span class="chip-lbl">${x[1]}</span></button>`).join("");
   $(el).onclick=e=>{const b=e.target.closest(".chip");if(!b)return;toggle(S[set],b.dataset.v);shown=PAGE;render();};
 }
 function closeFilterDrawer(){$("filterDrawer").classList.remove("open");$("filterBackdrop").hidden=true;}
@@ -247,7 +260,7 @@ function openFilterDrawer(){$("filterDrawer").classList.add("open");$("filterBac
 
 function buildSearch(){
   chips("armorChips",ARMOR_T,"types","A:"); chips("weapChips",WEAP_T,"types","W:");
-  chips("statChips",STATS,"stats"); chips("statChips2",STATS2,"stats"); chips("fxChips",FX,"fx"); chips("fxChips2",FX2,"fx"); chips("srcChips",SRC,"src");
+  chips("statChips",STATS,"stats","",statIco); chips("statChips2",STATS2,"stats","",statIco); chips("fxChips",FX,"fx","",fxIco); chips("fxChips2",FX2,"fx","",fxIco); chips("srcChips",SRC,"src");
   const slots=[...new Set(ITEMS.map(i=>i.s))].sort((a,b)=>(SLOT_ES[a]||a).localeCompare(SLOT_ES[b]||b));
   $("slotSel").innerHTML=`<option value="">Todas</option>`+slots.map(s=>`<option value="${esc(s)}">${esc(SLOT_ES[s]||s)}</option>`).join("");
   $("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;shown=PAGE;render();};
@@ -761,7 +774,8 @@ function computeStats(extraPct){
 const ARMOR_MAIN=["Cloth","Leather","Mail","Plate"];
 function autoCfg(){CH.auto=Object.assign({prio:[],min:"",max:"",armor:"any",set:"",q:0,weap:true,empty:false,est:false,ah:false,profs:{}},CH.auto||{});return CH.auto;}
 function selStats(){return autoCfg().prio;}
-const prioLabel=k=>k.startsWith("fx:")?"✦ "+(FXL[k.slice(3)]||k.slice(3)):(SL[k]||k);
+const prioIco=k=>k.startsWith("fx:")?fxIco(k.slice(3)):statIco(k);
+const prioLabel=k=>k.startsWith("fx:")?(FXL[k.slice(3)]||k.slice(3)):(SL[k]||k);
 const prioHas=(i,k)=>k.startsWith("fx:")?!!(i._fx&&i._fx.has(k.slice(3))):sv(i,k)>0;
 function matchCount(i){return selStats().filter(k=>prioHas(i,k)).length;}
 function pScore(i){const sel=selStats();let s=0;for(let ix=0;ix<sel.length;ix++){const k=sel[ix];const w=1+(sel.length-ix)*0.015;s+=(k.startsWith("fx:")?(prioHas(i,k)?50:0):sv(i,k)*(k==="arm"?0.1:1))*w;}return s;}
@@ -778,9 +792,9 @@ function availableSets(){const m={};for(const i of autoPool()){if(!i.set)continu
 
 function renderAuto(){
   const a=autoCfg();
-  $("apChips").innerHTML=ALLST.map(s=>`<button type="button" class="chip${a.prio.includes(s[0])?" on":""}" data-k="${s[0]}" aria-pressed="${a.prio.includes(s[0])}">${s[1]}</button>`).join("");
-  $("apFxChips").innerHTML=ALLFX.map(f=>`<button type="button" class="chip${a.prio.includes("fx:"+f[0])?" on":""}" data-k="fx:${f[0]}" aria-pressed="${a.prio.includes("fx:"+f[0])}">✦ ${f[1]}</button>`).join("");
-  $("apList").innerHTML=a.prio.length?a.prio.map((k,ix)=>`<li><span class="p">#${ix+1}</span><span class="n">${prioLabel(k)}</span><button type="button" data-up="${ix}" title="Subir" aria-label="Subir" ${ix===0?"disabled":""}>↑</button><button type="button" data-dn="${ix}" title="Bajar" aria-label="Bajar" ${ix===a.prio.length-1?"disabled":""}>↓</button><button type="button" data-rm="${ix}" title="Quitar" aria-label="Quitar">✕</button></li>`).join(""):`<li class="note" style="background:none;border-style:dashed">${EN?"Pick stats or effects on the left.":"Elige stats o efectos en el paso 1."}</li>`;
+  $("apChips").innerHTML=alphaSort(ALLST).map(s=>`<button type="button" class="chip${a.prio.includes(s[0])?" on":""}" data-k="${s[0]}" aria-pressed="${a.prio.includes(s[0])}" title="${esc(s[1])}"><span class="chip-ico" aria-hidden="true">${statIco(s[0])}</span><span class="chip-lbl">${s[1]}</span></button>`).join("");
+  $("apFxChips").innerHTML=alphaSort(ALLFX).map(f=>`<button type="button" class="chip${a.prio.includes("fx:"+f[0])?" on":""}" data-k="fx:${f[0]}" aria-pressed="${a.prio.includes("fx:"+f[0])}" title="${esc(f[1])}"><span class="chip-ico" aria-hidden="true">${fxIco(f[0])}</span><span class="chip-lbl">${f[1]}</span></button>`).join("");
+  $("apList").innerHTML=a.prio.length?a.prio.map((k,ix)=>`<li><span class="p">#${ix+1}</span><span class="n" title="${esc(prioLabel(k))}"><span class="chip-ico" aria-hidden="true">${prioIco(k)}</span><span class="chip-lbl">${prioLabel(k)}</span></span><button type="button" data-up="${ix}" title="Subir" aria-label="Subir" ${ix===0?"disabled":""}>↑</button><button type="button" data-dn="${ix}" title="Bajar" aria-label="Bajar" ${ix===a.prio.length-1?"disabled":""}>↓</button><button type="button" data-rm="${ix}" title="Quitar" aria-label="Quitar">✕</button></li>`).join(""):`<li class="note" style="background:none;border-style:dashed">${EN?"Pick stats or effects on the left.":"Elige stats o efectos en el paso 1."}</li>`;
   $("apMin").value=a.min;$("apMax").value=a.max;$("apMin").placeholder="desde 1";$("apMax").placeholder="hasta "+CH.lvl;
   {const lo=+a.min||1,hi=Math.min(+a.max||CH.lvl,60);const rr=hi-lo;
    document.querySelectorAll("#apRange .chip").forEach(b=>b.classList.toggle("on",(b.dataset.r==="all"&&lo===1&&hi===CH.lvl)||(b.dataset.r!=="all"&&lo===Math.max(1,CH.lvl-(+b.dataset.r)+1)&&hi===CH.lvl)));
