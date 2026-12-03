@@ -879,9 +879,10 @@ function autoEquip(){
   $("apMsg").innerHTML=summaryHTML;
   $("autoBannerTxt").innerHTML=summaryHTML;
   $("autoBanner").hidden=false;
-  $("autoDlg").close();
+  if($("autoDlg").open)$("autoDlg").close();
   if(location.hash!=="#equipo")location.hash="#equipo";
   showToast(`⚡ ${n} ${EN?"pieces equipped":"piezas equipadas"}`);
+  return summaryHTML;
 }
 
 function buildAuto(){
@@ -1062,6 +1063,97 @@ function buildSets(){
   L.addEventListener("mousemove",e=>{if(!tip.hidden)moveTip(e);});L.addEventListener("mouseleave",hideTip);
 }
 
+/* ===================== ASISTENTE CHAT (GPU LOCAL OLLAMA + FALLBACK JS) ===================== */
+function parseGearIntent(raw){
+  const t=" "+norm(raw).replace(/[,.;:!?()]/g," ")+" ";
+  const has=w=>t.includes(" "+norm(w)+" ");
+  const prio=[];
+  for(const s of ALLST)for(const al of s[2])if(has(al)){if(!prio.includes(s[0]))prio.push(s[0]);break;}
+  for(const f of ALLFX)for(const al of f[2])if(has(al)){const k="fx:"+f[0];if(!prio.includes(k))prio.push(k);break;}
+  if((has("dano")||has("damage"))&&!prio.includes("sd")&&!prio.includes("sp")&&!prio.includes("ap"))prio.push(["Mage","Warlock","Priest"].includes(CH.cls)?"sp":"ap");
+  if(has("tanque")||has("tank"))for(const k of["sta","arm","def"])if(!prio.includes(k))prio.push(k);
+  if(has("healer")||has("curar")||has("sanar"))for(const k of["heal","int","mp5"])if(!prio.includes(k))prio.push(k);
+  let armor="any";
+  for(const[w,a]of Object.entries(ARMOR_AL))if(has(w)&&ARMOR_MAIN.includes(a)){armor=a;break;}
+  if(has("mejor armadura")||has("mi armadura"))armor="best";
+  const q=has("legendario")||has("legendarios")||has("legendary")?5:has("epico")||has("epicos")||has("morado")||has("epic")?4:has("raro")||has("raros")||has("azul")||has("rare")?3:has("verde")||has("verdes")||has("uncommon")||has("green")?2:0;
+  const lv=t.match(/(?:nivel|level|lvl)\s*(\d+)(?:\s*(?:a|-|al|hasta|y|to)\s*(\d+))?/);
+  const min=lv?lv[1]:"",max=lv?(lv[2]||lv[1]):"";
+  const ah=has("subasta")||has("ah")||has("auction");
+  const weap=!(has("sin arma")||has("sin armas")||has("no weapons"));
+  const empty=has("vacias")||has("vacios")||has("solo vacias");
+  const setMatch=availableSets().find(([n])=>norm(raw).includes(norm(n)));
+  return{prio,q,armor,min,max,weap,empty,ah,set:setMatch?setMatch[0]:""};
+}
+
+async function askOllama(raw){
+  const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),12000);
+  try{
+    const stList=ALLST.map(s=>`${s[0]}(${s[1]})`).join(", ");
+    const fxList=ALLFX.map(f=>`fx:${f[0]}(${f[1]})`).join(", ");
+    const sys=`Eres un asistente de equipo de WoW Forever. Personaje: ${CH.cls} nivel ${CH.lvl}.
+Convierte el pedido del usuario en JSON válido con estas claves exactas:
+{"prio":["sp"],"q":0,"armor":"any","min":"","max":"","weap":true,"empty":false,"ah":false,"set":"","reply":"frase corta"}
+Claves válidas para prio: ${stList}, ${fxList}.
+q: 0=cualquiera, 2=verde, 3=azul, 4=épico, 5=legendario.
+armor: "any","best","Cloth","Leather","Mail","Plate".
+Responde SOLO JSON.`;
+    const r=await fetch("http://127.0.0.1:11434/api/chat",{
+      method:"POST",signal:ctrl.signal,
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"llama3.2:latest",stream:false,format:"json",options:{temperature:0.1},
+        messages:[{role:"system",content:sys},{role:"user",content:raw}]})
+    });
+    if(!r.ok)return null;
+    const d=await r.json();const txt=d&&d.message&&d.message.content;
+    return txt?JSON.parse(txt):null;
+  }catch{return null;}
+  finally{clearTimeout(tm);}
+}
+
+function buildChat(){
+  const log=$("chatLog"),inp=$("chatIn"),eng=$("chatEngine"),form=$("chatForm");
+  if(!log||!inp||!form)return;
+  const addMsg=(who,html)=>{const d=document.createElement("div");d.className="chat-msg "+who;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;};
+  addMsg("bot",EN?"Tell me what gear you want (e.g. <i>\"Equip the highest spell power set\"</i>).":"Dime qué equipo quieres armar (ej. <i>«Ponme el set que me dé la mayor cantidad de poder con hechizo»</i>).");
+  const validPrio=new Set([...ALLST.map(s=>s[0]),...ALLFX.map(f=>"fx:"+f[0])]);
+  const handle=async raw=>{
+    const txt=raw.trim();if(!txt)return;
+    addMsg("user",esc(txt));inp.value="";$("chatSend").disabled=true;
+    let cfg=await askOllama(txt),usedAI=!!cfg;
+    const fb=parseGearIntent(txt);
+    if(!cfg){cfg=fb;}
+    else{
+      cfg.prio=Array.isArray(cfg.prio)?cfg.prio.filter(k=>validPrio.has(k)):[];
+      if(!cfg.prio.length)cfg.prio=fb.prio;
+    }
+    if(!cfg.prio.length){
+      if(cfg.set)cfg.prio=[...(PRIO[CH.cls]||["sta"])];
+      else{
+        addMsg("bot",EN?"I couldn't detect a stat or effect. Try naming one like <b>spell power</b>, <b>agility</b>, <b>stamina</b> or <b>healing</b>.":"No identifiqué una estadística. Prueba pedir por ejemplo <b>poder con hechizos</b>, <b>agilidad</b>, <b>aguante</b> o <b>sanación</b>.");
+        $("chatSend").disabled=false;return;
+      }
+    }
+    eng.textContent=usedAI?"GPU local (Ollama)":"Modo navegador";
+    const a=autoCfg();
+    a.prio=cfg.prio;
+    if(cfg.q!==undefined)a.q=+cfg.q||0;
+    if(cfg.armor)a.armor=cfg.armor;
+    if(cfg.min!==undefined)a.min=String(cfg.min||"");
+    if(cfg.max!==undefined)a.max=String(cfg.max||"");
+    if(cfg.weap!==undefined)a.weap=!!cfg.weap;
+    if(cfg.empty!==undefined)a.empty=!!cfg.empty;
+    if(cfg.ah!==undefined)a.ah=!!cfg.ah;
+    if(cfg.set!==undefined)a.set=String(cfg.set||"");
+    saveCH();renderAuto();
+    const sum=autoEquip();
+    addMsg("bot",(cfg.reply?`<div>${esc(cfg.reply)}</div>`:"")+(sum||""));
+    $("chatSend").disabled=false;
+  };
+  form.onsubmit=e=>{e.preventDefault();handle(inp.value);};
+  $("chatPresets").onclick=e=>{const b=e.target.closest("[data-p]");if(b)handle(b.dataset.p);};
+}
+
 /* ===================== navegación y modales ===================== */
 function setupDialogs(){
   document.querySelectorAll("[data-close-dlg]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
@@ -1114,7 +1206,7 @@ window.addEventListener("hashchange",route);
     const saved=store("wowf_char");if(saved&&saved.cls&&CD.classes[saved.cls])Object.assign(CH,saved);
     $("meta").textContent=`${ITEMS.length.toLocaleString(EN?"en":"es")} ítems · 9 clases · WoW Forever 1.60.1`;
     $("hubItemsMeta").textContent=`${ITEMS.length.toLocaleString(EN?"en":"es")} ${EN?"items indexed →":"ítems indexados →"}`;
-    syncChar();buildSearch();buildGear();buildAuto();buildTalents();buildSets();
+    syncChar();buildSearch();buildGear();buildAuto();buildTalents();buildSets();buildChat();
     $("cClass").onchange=e=>{CH.cls=e.target.value;syncChar();saveCH();renderAll();};
     $("cRace").onchange=e=>{CH.race=e.target.value;saveCH();renderTotals();};
     $("cLvl").onchange=e=>{CH.lvl=Math.max(1,Math.min(60,+e.target.value||60));e.target.value=CH.lvl;trimTalents();saveCH();renderAll();};
