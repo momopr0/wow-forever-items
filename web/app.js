@@ -173,8 +173,13 @@ const PROFS=["Blacksmithing","Leatherworking","Tailoring","Engineering","Enchant
 const isAH=i=>!i.bu&&i.b!==1;
 function craftable(i){const P=(CH.auto&&CH.auto.profs)||{};if(!i.S)return false;return i.S.some(e=>e[0]==="c"&&e[1]&&P[e[1]]!==undefined&&(+P[e[1]]||300)>=(e[2]||0));}
 const obtainable=i=>isAH(i)||craftable(i);
-const sv=(i,k)=>k==="dps"?(i.dps||0):k==="arm"?(i.a||0):(i.st[k]||0);
-function ico(k,size,q,dotted){return `<span class="ico${q!=null?" bq"+q:""}" style="width:${size}px;height:${size}px;background-size:${AT.cols*size}px auto;background-position:-${(k%AT.cols)*size}px -${Math.floor(k/AT.cols)*size}px;${dotted?"border-style:dotted;":""}"></span>`;}
+const stVal=v=>Array.isArray(v)?(v[0]+v[1])/2:(v||0);
+const sv=(i,k)=>k==="dps"?(i.dps||0):k==="arm"?(i.a||0):stVal(i.st[k]);
+function ico(k,size,q,dotted,icn){
+  if(icn)return `<span class="ico${q!=null?" bq"+q:""}" style="width:${size}px;height:${size}px;background-image:url(https://wow.zamimg.com/images/wow/icons/medium/${icn}.jpg);background-size:cover;background-position:center;${dotted?"border-style:dotted;":""}"></span>`;
+  if(!k)return `<span class="ico ico-empty${q!=null?" bq"+q:""}" style="width:${size}px;height:${size}px;background-image:none;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.max(10,Math.round(size*0.45))}px;color:var(--muted);${dotted?"border-style:dotted;":""}">?</span>`;
+  return `<span class="ico${q!=null?" bq"+q:""}" style="width:${size}px;height:${size}px;background-size:${AT.cols*size}px auto;background-position:-${(k%AT.cols)*size}px -${Math.floor(k/AT.cols)*size}px;${dotted?"border-style:dotted;":""}"></span>`;
+}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));}catch{return null;}}
 
 let toastTimer=null;
@@ -233,7 +238,7 @@ function detail(i){
   $("detailTitle").textContent=i.n;
   $("detailBody").innerHTML=`
     <div class="wow-tip" style="display:flex;gap:12px;align-items:flex-start">
-      ${ico(i.ic,50,i.q,i.icx)}
+      ${ico(i.ic,50,i.q,i.icx,i.icn)}
       <div style="flex:1;min-width:0">${itemTip(i)}</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
@@ -362,7 +367,7 @@ function render(more){
   $("thead").innerHTML=cols.map(c=>`<th data-k="${c[0]}">${c[1]}${S.sort===c[0]?(S.dir<0?" ▾":" ▴"):""}</th>`).join("");
   $("thead").onclick=e=>{const th=e.target.closest("th");if(!th)return;const k=th.dataset.k;if(k==="t"||k==="s"||k==="st")return;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=k==="n"?1:-1;}render();};
   $("tbody").innerHTML=r.slice(0,shown).map((i,ix)=>`<tr data-ix="${ix}" tabindex="0">
-    <td class="nm q${i.q}"><div class="nmw">${ico(i.ic,30,i.q,i.icx)}<span>${esc(i.n)}${i.x?` <span class="tag warn">Classic</span>`:""}</span></div></td>
+    <td class="nm q${i.q}"><div class="nmw">${ico(i.ic,30,i.q,i.icx,i.icn)}<span>${esc(i.n)}${i.x?` <span class="tag warn">Classic</span>`:""}</span></div></td>
     <td><span class="tag">${TL[key(i)]||esc(i.t)}</span></td><td>${esc(SLOT_ES[i.s]||i.s)}</td>
     <td class="num" style="${i.er>CH.lvl?"color:var(--danger)":""}">${i.r||`<span style="color:var(--muted)" title="sin requisito">~${i.er}</span>`}</td><td class="num">${i.l}</td>
     ${want.map(k=>`<td class="num">${sv(i,k)?(k==="dps"||k==="arm"?"":"+")+sv(i,k):"<span style='color:#6b7280'>—</span>"}</td>`).join("")}
@@ -431,7 +436,7 @@ function slotHTML(p){
   const labelText=i?`${p[1]}: ${i.n}`:`${p[1]}: ${off?"Ocupada por arma a dos manos":"Vacío"}`;
   return `<div class="slot-wrap${off?" off":""}${lk?" locked":""}" data-slot="${p[0]}">
     <button type="button" class="slot-btn" data-slot="${p[0]}" aria-label="${esc(labelText)}">
-      ${i?ico(i.ic,40,i.q,i.icx):`<span class="slot-em" aria-hidden="true">+</span>`}
+      ${i?ico(i.ic,40,i.q,i.icx,i.icn):`<span class="slot-em" aria-hidden="true">+</span>`}
       <span class="slot-txt">
         <span class="slot-lbl" style="display:block">${p[1]}${bad?' <span style="color:var(--danger)">· no usable</span>':""}</span>
         <span class="slot-nm ${i?"q"+i.q:"slot-empty-txt"}" style="display:block">${i?esc(i.n):(off?"Ocupada por arma a dos manos":"Vacío")}</span>
@@ -455,7 +460,9 @@ function updateCharacterChrome(S){
   $("eqCharTitle").textContent=`${clsName} · ${rName} · ${EN?"Level":"Nivel"} ${CH.lvl}`;
   $("crestCls").textContent=clsName;
   $("crestSub").textContent=`${rName} · ${EN?"Level":"Nivel"} ${CH.lvl}`;
-  $("crestIcon").innerHTML=`<svg viewBox="0 0 24 24" width="42" height="42">${CLASS_SVG[CH.cls]||CLASS_SVG.Warrior}</svg>`;
+  $("crestIcon").innerHTML=`<img src="classes/${CH.cls.toLowerCase()}.jpg" alt="${esc(clsName)}" width="44" height="44" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block" onerror="this.outerHTML='<svg viewBox=\\'0 0 24 24\\' width=\\'42\\' height=\\'42\\'>${(CLASS_SVG[CH.cls]||CLASS_SVG.Warrior).replace(/'/g,"\\\\'")}</svg>'">`;
+  const dot=document.querySelector(".cls-dot");
+  if(dot)dot.innerHTML=`<img src="classes/${CH.cls.toLowerCase()}.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">`;
   $("kpiEq").textContent=`${eqCount} / 19`;
   $("kpiIlvl").textContent=avgIlvl||"—";
   $("hubGearMeta").textContent=`${eqCount} piezas equipadas${avgIlvl?` · ilvl ${avgIlvl}`:""}`;
@@ -549,7 +556,7 @@ function renderPicker(){
     const badge=so==="prio"?(isCur?`<span class="tag">equipado</span>${allT} `:`<span class="rank ${rk===2?"r2":rk===3?"r3":""}">#${rk}</span>${allT} `):"";
     const d=cur?Object.keys({...i.st,...cur.st}).map(k=>[k,(i.st[k]||0)-(cur.st[k]||0)]).filter(x=>x[1]&&["str","agi","sta","int","spi","sp","ap","heal","crit","hit"].includes(x[0])).slice(0,4):[];
     const sc=so==="prio"?`<div class="${ps>curScore?"up":ps<curScore?"down":""}" style="font-weight:600">+${Math.round(ps)}${cur&&!isCur?` (${ps>=curScore?"+":""}${Math.round(ps-curScore)})`:""}</div>`:"";
-    return `<button type="button" class="pi${so==="prio"&&!isCur&&rk<=3?" best":""}" data-id="${i.i}">${ico(i.ic,38,i.q,i.icx)}<div class="mid"><div class="nm q${i.q}">${badge}${esc(i.n)}${i.x?' <span class="tag warn">Classic</span>':""}${cur&&cur.i===i.i&&so!=="prio"?' <span class="tag">equipado</span>':""}</div>
+    return `<button type="button" class="pi${so==="prio"&&!isCur&&rk<=3?" best":""}" data-id="${i.i}">${ico(i.ic,38,i.q,i.icx,i.icn)}<div class="mid"><div class="nm q${i.q}">${badge}${esc(i.n)}${i.x?' <span class="tag warn">Classic</span>':""}${cur&&cur.i===i.i&&so!=="prio"?' <span class="tag">equipado</span>':""}</div>
      <div class="meta">${TL[key(i)]||esc(i.t)} · ${esc(SLOT_ES[i.s]||i.s)} · niv ${i.r||1} · ilvl ${i.l}</div><div class="meta stats">${statLine(i,new Set(PRIO[CH.cls]))}${i.dps?`<span>${i.dps} DPS</span>`:""}</div></div>
      <div class="delta">${sc}${d.map(([k,x])=>`<div class="${x>0?"up":"down"}">${x>0?"+":""}${x} ${SL[k]}</div>`).join("")}</div></button>`;}).join("")||`<div class="empty">No hay items para esta casilla con esos filtros.</div>`;
 }
@@ -779,7 +786,7 @@ const prioLabel=k=>k.startsWith("fx:")?(FXL[k.slice(3)]||k.slice(3)):(SL[k]||k);
 const prioHas=(i,k)=>k.startsWith("fx:")?!!(i._fx&&i._fx.has(k.slice(3))):sv(i,k)>0;
 function matchCount(i){return selStats().filter(k=>prioHas(i,k)).length;}
 function pScore(i){const sel=selStats();let s=0;for(let ix=0;ix<sel.length;ix++){const k=sel[ix];const w=1+(sel.length-ix)*0.015;s+=(k.startsWith("fx:")?(prioHas(i,k)?50:0):sv(i,k)*(k==="arm"?0.1:1))*w;}return s;}
-function otherSum(i){const sel=new Set(selStats());return Object.entries(i.st).filter(([k])=>!sel.has(k)).reduce((a,[,v])=>a+v,0);}
+function otherSum(i){const sel=new Set(selStats());return Object.entries(i.st).filter(([k])=>!sel.has(k)).reduce((a,[,v])=>a+stVal(v),0);}
 function pRank(i){return matchCount(i)*1e6+pScore(i)*100+otherSum(i)+i.l*0.01;}
 function armorOk(i,mode){
   if(i.c!==0||!ARMOR_MAIN.includes(i.t)||i.s==="Back"||mode==="any")return true;
@@ -811,24 +818,50 @@ function renderAuto(){
 function autoEquip(){
   const a=autoCfg();
   if(!a.prio.length){$("apMsg").innerHTML='<span style="color:var(--danger)">Elige al menos una estadística.</span>';return;}
-  const pool=autoPool();const LK=CH.locked||{};const isL=s=>LK[s]&&CH.gear[s];const used=new Set(Object.keys(LK).filter(isL).map(s=>CH.gear[s]));const pick={};
-  const cand=slot=>pool.filter(i=>fitsSlot(i,slot)&&!used.has(i.i));
+  const lo=+a.min||1,hi=Math.min(+a.max||CH.lvl,60);
+  const pool=autoPool();
+  const fbPool=a.q>0?ITEMS.filter(i=>canUse(i)&&(!a.ah||obtainable(i))&&i.er>=lo&&i.er<=hi&&(!a.est||!i.x)&&armorOk(i,a.armor)):pool;
+  const fbWide=ITEMS.filter(i=>canUse(i)&&(!a.ah||obtainable(i))&&i.er<=hi&&(!a.est||!i.x)&&armorOk(i,a.armor));
+  const LK=CH.locked||{};const isL=s=>LK[s]&&CH.gear[s];const used=new Set(Object.keys(LK).filter(isL).map(s=>CH.gear[s]));const pick={};
+  const candFrom=(src,slot)=>src.filter(i=>fitsSlot(i,slot)&&!used.has(i.i));
   const onlyFx=selStats().length>0&&selStats().every(k=>k.startsWith("fx:"));
   const best=(list,pref)=>{let b=null,bs=-1;for(const i of list){if(onlyFx&&matchCount(i)<selStats().length)continue;const s=pRank(i)+(pref&&i.set===pref?1e9:0);if(s>bs){bs=s;b=i;}}return b&&(matchCount(b)>0||(a.set&&b.set===a.set))?b:null;};
+  const bestWithFallback=(slot)=>{
+    let b=best(candFrom(pool,slot),a.set);
+    if(b)return{item:b,fb:false};
+    b=best(candFrom(fbPool,slot),a.set)||best(candFrom(fbWide,slot),a.set);
+    return b?{item:b,fb:true}:{item:null,fb:false};
+  };
   const slots=PD.map(p=>p[0]).filter(s=>!["main","off","ranged"].includes(s)||a.weap).filter(s=>!(a.empty&&CH.gear[s])).filter(s=>!isL(s));
   const lockedMain=isL("main")?BYID.get(CH.gear.main):null,lockedOff=isL("off");
   const byDps=list=>list.filter(i=>i.dps).sort((x,y)=>y.dps-x.dps)[0]||null;
-  const dpsPicked=[];
-  for(const s of slots){if(["main","off"].includes(s))continue;let b=best(cand(s),a.set);if(!b&&s==="ranged"&&!onlyFx){b=byDps(cand(s));if(b)dpsPicked.push(PDK[s][1]);}if(b){pick[s]=b;used.add(b.i);}}
-  if(a.weap&&lockedMain&&lockedMain.s!=="Two-Hand"&&!lockedOff&&slots.includes("off")){const o=best(cand("off"),a.set);if(o)pick.off=o;}
-  else if(a.weap&&!lockedMain&&!(a.empty&&(CH.gear.main||CH.gear.off))){
-    const mains=cand("main").filter(i=>!(lockedOff&&i.s==="Two-Hand"));const two=best(mains.filter(i=>i.s==="Two-Hand"),a.set);
-    const one=best(mains.filter(i=>i.s!=="Two-Hand"),a.set);
-    let off=null; if(one&&!lockedOff){used.add(one.i);off=best(cand("off"),a.set);used.delete(one.i);}
-    const wv=i=>i?(matchCount(i)===selStats().length?1e6:0)+pScore(i)*100+otherSum(i)+(a.set&&i.set===a.set?1e9:0):0;
-    const s2=two?wv(two):-1, s1=one?(wv(one)+(off?pScore(off)*100+otherSum(off):0)):0;
-    if(two&&s2>=s1){pick.main=two;delete CH.gear.off;}else{if(one)pick.main=one;if(off)pick.off=off;}
-    if(!pick.main&&!onlyFx){const d=byDps(mains);if(d){pick.main=d;dpsPicked.push(PDK.main[1]);if(d.s==="Two-Hand")delete CH.gear.off;}}
+  const dpsPicked=[],fbSlots=[];
+  for(const s of slots){if(["main","off"].includes(s))continue;
+    let{item:b,fb}=bestWithFallback(s);
+    if(!b&&s==="ranged"&&!onlyFx){b=byDps(candFrom(pool,s))||byDps(candFrom(fbPool,s))||byDps(candFrom(fbWide,s));if(b)dpsPicked.push(PDK[s][1]);}
+    if(b){pick[s]=b;used.add(b.i);if(fb)fbSlots.push(PDK[s][1]);}
+  }
+  if(a.weap&&lockedMain&&lockedMain.s!=="Two-Hand"&&!lockedOff&&slots.includes("off")){
+    const{item:o,fb}=bestWithFallback("off");if(o){pick.off=o;if(fb)fbSlots.push(PDK.off[1]);}
+  }else if(a.weap&&!lockedMain&&!(a.empty&&(CH.gear.main||CH.gear.off))){
+    const pickWeap=(src)=>{
+      const mains=candFrom(src,"main").filter(i=>!(lockedOff&&i.s==="Two-Hand"));
+      const two=best(mains.filter(i=>i.s==="Two-Hand"),a.set);
+      const one=best(mains.filter(i=>i.s!=="Two-Hand"),a.set);
+      let off=null;if(one&&!lockedOff){used.add(one.i);off=best(candFrom(src,"off"),a.set);used.delete(one.i);}
+      const wv=i=>i?(matchCount(i)===selStats().length?1e6:0)+pScore(i)*100+otherSum(i)+(a.set&&i.set===a.set?1e9:0):0;
+      const s2=two?wv(two):-1,s1=one?(wv(one)+(off?pScore(off)*100+otherSum(off):0)):0;
+      return{two,one,off,s2,s1,mains};
+    };
+    let w=pickWeap(pool),wFb=false;
+    if(!w.two&&!w.one){w=pickWeap(fbPool);wFb=true;if(!w.two&&!w.one)w=pickWeap(fbWide);}
+    if(w.two&&w.s2>=w.s1){pick.main=w.two;delete CH.gear.off;if(wFb)fbSlots.push(PDK.main[1]);}
+    else{
+      if(w.one){pick.main=w.one;if(wFb)fbSlots.push(PDK.main[1]);}
+      if(w.off){pick.off=w.off;if(wFb)fbSlots.push(PDK.off[1]);}
+      else if(w.one&&!lockedOff){const{item:o,fb}=bestWithFallback("off");if(o){pick.off=o;if(fb)fbSlots.push(PDK.off[1]);}}
+    }
+    if(!pick.main&&!onlyFx){const d=byDps(w.mains)||byDps(candFrom(fbPool,"main"))||byDps(candFrom(fbWide,"main"));if(d){pick.main=d;dpsPicked.push(PDK.main[1]);if(d.s==="Two-Hand")delete CH.gear.off;}}
   }
   if(!a.empty)for(const s of slots)if(!pick[s])delete CH.gear[s];
   if(pick.main&&pick.main.s==="Two-Hand"&&!lockedOff)delete CH.gear.off;
@@ -837,13 +870,12 @@ function autoEquip(){
   saveCH();renderGear();
   const n=Object.keys(pick).length,tot=Object.values(pick).reduce((x,i)=>x+pScore(i),0);const nAll=Object.values(pick).filter(i=>matchCount(i)===selStats().length).length;
   const setN=a.set?Object.values(pick).filter(i=>i.set===a.set).length:0;
-  const lo=+a.min||1,hi=Math.min(+a.max||CH.lvl,60);
   const twoH=(pick.main&&pick.main.s==="Two-Hand")||(lockedMain&&lockedMain.s==="Two-Hand");
   let setOut="";if(a.set&&a.ah){const miss=ITEMS.filter(i=>i.set===a.set&&canUse(i)&&!obtainable(i)&&!Object.values(CH.gear).includes(i.i));
     if(miss.length)setOut=`<div style="color:#e0b85a;margin-top:4px">${EN?"Not from auction house":"No están en subasta"}: ${miss.map(i=>`<b>${esc(i.n)}</b>`).join(", ")}.</div>`;}
   const emptyS=slots.filter(s=>!pick[s]&&!["shirt","tabard"].includes(s)&&!(s==="off"&&twoH)).map(s=>PDK[s][1]);
   const summaryHTML=`<b>⚡ ${EN?"Done":"Listo"}: ${n} ${EN?"pieces equipped":"piezas equipadas"}</b>${nLocked?` (${nLocked} ${EN?"locked":"fijadas"})`:""} · ${nAll} ${EN?"matching all":"con todo lo elegido"}${!onlyFx?` · +${tot.toFixed(0)}`:""}${a.set?` · ${setN} ${EN?"of":"de"} ${esc(a.set)}`:""}.`+
-    setOut+(dpsPicked.length?`<div class="note" style="margin-top:4px">${dpsPicked.join(", ")}: ningún arma tiene tus stats, puse la de más DPS.</div>`:"")+(emptyS.length?`<div style="color:#e0b85a;margin-top:4px">Sin item: ${emptyS.join(", ")} (nivel ${lo}–${hi}).</div>`:"");
+    setOut+(fbSlots.length?`<div style="color:#e0b85a;margin-top:4px">${EN?"Fallback to recommended for your stats in":"Sin pieza con el filtro estricto; se aplicó recomendada para tus stats en"}: ${fbSlots.join(", ")}.</div>`:"")+(dpsPicked.length?`<div class="note" style="margin-top:4px">${dpsPicked.join(", ")}: ningún arma tiene tus stats, puse la de más DPS.</div>`:"")+(emptyS.length?`<div style="color:#e0b85a;margin-top:4px">Sin item: ${emptyS.join(", ")} (nivel ${lo}–${hi}).</div>`:"");
   $("apMsg").innerHTML=summaryHTML;
   $("autoBannerTxt").innerHTML=summaryHTML;
   $("autoBanner").hidden=false;
@@ -1009,7 +1041,7 @@ function renderSets(){
     const tt=s.types.map(t=>t==="Weapon"?(EN?"Weapons":"Armas"):t==="Misc"?(EN?"Accessories":"Accesorios"):TL["A:"+t]).join(" / ");
     return `<div class="setcard"><h3><span class="q${s.q}">${esc(s.n)}</span><span class="note">${s.lo===s.hi?"Nivel "+s.hi:"Nivel "+s.lo+"–"+s.hi}</span></h3>
      <div class="meta">${tt} · ${s.ps.length} piezas${us.size<s.ps.length?` · usables por ti: ${us.size}`:""}</div>
-     <div style="flex:1">${s.ps.map(i=>`<button type="button" class="sp${us.has(i.i)?"":" no"}" data-id="${i.i}">${ico(i.ic,32,i.q,i.icx)}<span class="t"><span class="nm q${i.q}" style="display:block">${esc(i.n)}</span><span class="wh" style="display:block">${esc(SLOT_ES[i.s]||i.s)} · niv ${i.r>1?i.r:"~"+i.er} · ${esc(where(i))}</span></span></button>`).join("")}</div>
+     <div style="flex:1">${s.ps.map(i=>`<button type="button" class="sp${us.has(i.i)?"":" no"}" data-id="${i.i}">${ico(i.ic,32,i.q,i.icx,i.icn)}<span class="t"><span class="nm q${i.q}" style="display:block">${esc(i.n)}</span><span class="wh" style="display:block">${esc(SLOT_ES[i.s]||i.s)} · niv ${i.r>1?i.r:"~"+i.er} · ${esc(where(i))}</span></span></button>`).join("")}</div>
      <div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-eqset="${esc(s.n)}">Equipar las piezas que puedo usar</button></div></div>`;}).join("")||`<div class="empty">No hay sets con esos filtros.</div>`;
 }
 function buildSets(){
