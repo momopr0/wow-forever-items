@@ -224,7 +224,7 @@ function itemTip(i,cmp){
   return h;
 }
 function diffStats(a,b){const ks=new Set([...Object.keys(a.st),...Object.keys(b?b.st:{})]);const out=[];
-  for(const k of ks){const d=(a.st[k]||0)-((b&&b.st[k])||0);if(d)out.push(`<div class="ln ${d>0?"up":"down"}">${d>0?"+":""}${d} ${SL[k]||k}</div>`);}return out.join("");}
+  for(const k of ks){const d=Math.round(stVal(a.st[k])-stVal(b&&b.st[k]));if(d)out.push(`<div class="ln ${d>0?"up":"down"}">${d>0?"+":""}${d} ${SL[k]||k}</div>`);}return out.join("");}
 function showTip(html,e){tip.innerHTML=html;tip.hidden=false;moveTip(e);}
 function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+16,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);tip.style.left=x+"px";tip.style.top=y+"px";}
 function hideTip(){tip.hidden=true;}
@@ -489,7 +489,7 @@ function renderGear(){
 
 function gearTotals(){const t={},sets={};let armor=0;
   for(const[,id]of Object.entries(CH.gear)){const i=BYID.get(id);if(!i)continue;
-    for(const[k,v]of Object.entries(i.st))t[k]=(t[k]||0)+v; armor+=i.a||0; if(i.set)sets[i.set]=(sets[i.set]||0)+1;}
+    for(const[k,v]of Object.entries(i.st))t[k]=(t[k]||0)+stVal(v); armor+=i.a||0; if(i.set)sets[i.set]=(sets[i.set]||0)+1;}
   return {t,armor,sets};}
 
 function renderTotals(){
@@ -537,7 +537,7 @@ function openPicker(slot){
   renderPicker();$("picker").showModal();$("pkSearch").focus();
 }
 const PRIO={Warrior:["str","sta","agi","crit","hit"],Paladin:["str","int","sta","sp","heal"],Hunter:["agi","sta","int","ap","crit","hit"],Rogue:["agi","str","sta","ap","crit","hit"],Priest:["int","spi","sta","sp","heal","mp5"],Shaman:["int","agi","str","sta","sp","heal","mp5"],Mage:["int","sta","sp","sd","crit","hit"],Warlock:["int","sta","sp","sd","crit","hit"],Druid:["int","agi","str","sta","sp","heal"]};
-function score(i){const pr=PRIO[CH.cls]||[];return pr.reduce((a,k,ix)=>a+(i.st[k]||0)*(1.2-ix*0.12),0)+i.l*0.05;}
+function score(i){const pr=PRIO[CH.cls]||[];return pr.reduce((a,k,ix)=>a+stVal(i.st[k])*(1.2-ix*0.12),0)+i.l*0.05;}
 function renderPicker(){
   const nm=norm($("pkSearch").value),lv=$("pkLvl").checked,cl=$("pkCls").checked,q=+$("pkQ").value,so=$("pkSort").value;
   const ahOnly=$("pkAH").checked;
@@ -554,7 +554,7 @@ function renderPicker(){
     const isCur=cur&&cur.i===i.i; if(!isCur)rk++; const ps=pScore(i);
     const mc=matchCount(i),nsel=selStats().length;const allT=so==="prio"?` <span class="tag${mc===nsel?" ok":""}">${mc===nsel?"✓ todas":mc+"/"+nsel}</span>`:"";
     const badge=so==="prio"?(isCur?`<span class="tag">equipado</span>${allT} `:`<span class="rank ${rk===2?"r2":rk===3?"r3":""}">#${rk}</span>${allT} `):"";
-    const d=cur?Object.keys({...i.st,...cur.st}).map(k=>[k,(i.st[k]||0)-(cur.st[k]||0)]).filter(x=>x[1]&&["str","agi","sta","int","spi","sp","ap","heal","crit","hit"].includes(x[0])).slice(0,4):[];
+    const d=cur?Object.keys({...i.st,...cur.st}).map(k=>[k,Math.round(stVal(i.st[k])-stVal(cur.st[k]))]).filter(x=>x[1]&&["str","agi","sta","int","spi","sp","ap","heal","crit","hit"].includes(x[0])).slice(0,4):[];
     const sc=so==="prio"?`<div class="${ps>curScore?"up":ps<curScore?"down":""}" style="font-weight:600">+${Math.round(ps)}${cur&&!isCur?` (${ps>=curScore?"+":""}${Math.round(ps-curScore)})`:""}</div>`:"";
     return `<button type="button" class="pi${so==="prio"&&!isCur&&rk<=3?" best":""}" data-id="${i.i}">${ico(i.ic,38,i.q,i.icx,i.icn)}<div class="mid"><div class="nm q${i.q}">${badge}${esc(i.n)}${i.x?' <span class="tag warn">Classic</span>':""}${cur&&cur.i===i.i&&so!=="prio"?' <span class="tag">equipado</span>':""}</div>
      <div class="meta">${TL[key(i)]||esc(i.t)} · ${esc(SLOT_ES[i.s]||i.s)} · niv ${i.r||1} · ilvl ${i.l}</div><div class="meta stats">${statLine(i,new Set(PRIO[CH.cls]))}${i.dps?`<span>${i.dps} DPS</span>`:""}</div></div>
@@ -1119,8 +1119,11 @@ function buildChat(){
   const validPrio=new Set([...ALLST.map(s=>s[0]),...ALLFX.map(f=>"fx:"+f[0])]);
   const handle=async raw=>{
     const txt=raw.trim();if(!txt)return;
+    log.innerHTML="";
     addMsg("user",esc(txt));inp.value="";$("chatSend").disabled=true;
+    const waitEl=document.createElement("div");waitEl.className="chat-msg bot";waitEl.textContent=EN?"Searching in AI…":"Buscando en IA…";log.appendChild(waitEl);
     let cfg=await askOllama(txt),usedAI=!!cfg;
+    waitEl.remove();
     const fb=parseGearIntent(txt);
     if(!cfg){cfg=fb;}
     else{
@@ -1151,7 +1154,6 @@ function buildChat(){
     $("chatSend").disabled=false;
   };
   form.onsubmit=e=>{e.preventDefault();handle(inp.value);};
-  $("chatPresets").onclick=e=>{const b=e.target.closest("[data-p]");if(b)handle(b.dataset.p);};
 }
 
 /* ===================== navegación y modales ===================== */

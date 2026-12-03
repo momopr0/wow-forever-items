@@ -1381,8 +1381,6 @@ dialog::backdrop { background: rgba(4, 6, 10, 0.74); backdrop-filter: blur(3px);
 }
 .chat-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-log {
-  max-height: 220px;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
