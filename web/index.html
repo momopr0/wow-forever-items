@@ -109,6 +109,28 @@
 
 <!-- ============ MI EQUIPO (INTERFAZ ESTILO WOW) ============ -->
 <section class="view" id="v-equipo" aria-label="Mi equipo" hidden>
+  <section class="equip-chat" aria-label="Asistente de equipo con IA">
+    <div class="chat-head">
+      <div>
+        <h3>💬 Asistente de equipo</h3>
+        <span class="note">Pide el set o stats que necesites en lenguaje natural.</span>
+      </div>
+      <span class="tag" id="chatEngine">Modo navegador</span>
+    </div>
+    <div class="chips chat-presets" id="chatPresets">
+      <button type="button" class="chip" data-p="Ponme el set con mayor poder con hechizos">Más poder con hechizos</button>
+      <button type="button" class="chip" data-p="Equípame solo épicos con agilidad y crítico">Épicos agilidad + crítico</button>
+      <button type="button" class="chip" data-p="Armame tanque con aguante, armadura y defensa">Tanque aguante + defensa</button>
+      <button type="button" class="chip" data-p="Solo cosas de subasta con intelecto y sanación">Subasta sanación</button>
+    </div>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+    <form class="chat-form" id="chatForm">
+      <label for="chatIn" class="sr-only">Escribe lo que quieres equipar</label>
+      <input type="text" id="chatIn" placeholder="Ej: Ponme el set que me dé la mayor cantidad de poder con hechizos que se pueda…" autocomplete="off">
+      <button type="submit" class="btn sm" id="chatSend">Aplicar</button>
+    </form>
+  </section>
+
   <div class="equip-bar">
     <div class="equip-title">
       <h2 id="eqCharTitle">Personaje</h2>
@@ -188,28 +210,6 @@
       <p class="note" id="statNote" style="margin:10px 2px 0">Fórmulas de WoW Forever (base de clase/raza, equipo, raciales y talentos). Valores «est.» bajo nivel 60 son estimados.</p>
     </aside>
   </div>
-
-  <section class="equip-chat" aria-label="Asistente de equipo con IA">
-    <div class="chat-head">
-      <div>
-        <h3>💬 Asistente de equipo</h3>
-        <span class="note">Pide el set o stats que necesites en lenguaje natural.</span>
-      </div>
-      <span class="tag" id="chatEngine">Modo navegador</span>
-    </div>
-    <div class="chips chat-presets" id="chatPresets">
-      <button type="button" class="chip" data-p="Ponme el set con mayor poder con hechizos">Más poder con hechizos</button>
-      <button type="button" class="chip" data-p="Equípame solo épicos con agilidad y crítico">Épicos agilidad + crítico</button>
-      <button type="button" class="chip" data-p="Armame tanque con aguante, armadura y defensa">Tanque aguante + defensa</button>
-      <button type="button" class="chip" data-p="Solo cosas de subasta con intelecto y sanación">Subasta sanación</button>
-    </div>
-    <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
-    <form class="chat-form" id="chatForm">
-      <label for="chatIn" class="sr-only">Escribe lo que quieres equipar</label>
-      <input type="text" id="chatIn" placeholder="Ej: Ponme el set que me dé la mayor cantidad de poder con hechizos que se pueda…" autocomplete="off">
-      <button type="submit" class="btn sm" id="chatSend">Aplicar</button>
-    </form>
-  </section>
 </section>
 
 <!-- ============ SETS ============ -->
