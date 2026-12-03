@@ -174,6 +174,7 @@ const isAH=i=>!i.bu&&i.b!==1;
 function craftable(i){const P=(CH.auto&&CH.auto.profs)||{};if(!i.S)return false;return i.S.some(e=>e[0]==="c"&&e[1]&&P[e[1]]!==undefined&&(+P[e[1]]||300)>=(e[2]||0));}
 const obtainable=i=>isAH(i)||craftable(i);
 const stVal=v=>Array.isArray(v)?(v[0]+v[1])/2:(v||0);
+const stTxt=v=>Array.isArray(v)?`${Math.min(v[0],v[1])}–${Math.max(v[0],v[1])}`:v;
 const sv=(i,k)=>k==="dps"?(i.dps||0):k==="arm"?(i.a||0):stVal(i.st[k]);
 function ico(k,size,q,dotted,icn){
   if(icn)return `<span class="ico${q!=null?" bq"+q:""}" style="width:${size}px;height:${size}px;background-image:url(https://wow.zamimg.com/images/wow/icons/medium/${icn}.jpg);background-size:cover;background-position:center;${dotted?"border-style:dotted;":""}"></span>`;
@@ -213,7 +214,7 @@ function itemTip(i,cmp){
   let h=`<h4 class="q${i.q}">${esc(i.n)}</h4>${i.en&&i.en!==i.n?`<div class="mu">EN: ${esc(i.en)}</div>`:""}${bind?`<div class="ln">${bind}${isAH(i)?' <span class="tag warn">subasta</span>':""}${craftable(i)?' <span class="tag ok">puedes fabricarlo</span>':""}</div>`:""}
    <div class="ln" style="display:flex;justify-content:space-between"><span>${esc(SLOT_ES[i.s]||i.s)}</span><span class="${usable?"":"red"}">${TL[key(i)]||esc(i.t)}</span></div>
    ${i.dmg?`<div class="ln" style="display:flex;justify-content:space-between"><span>${i.dmg[0]} - ${i.dmg[1]} de daño</span><span>Velocidad ${(+i.sp_).toFixed(2)}</span></div>`:""}${i.dps?`<div class="ln">(${i.dps} daño por segundo)</div>`:""}${i.a?`<div class="ln">${i.a} de armadura</div>`:""}
-   ${Object.entries(i.st).map(([k,v])=>`<div class="ln">+${v} ${SL[k]||k}</div>`).join("")}
+   ${Object.entries(i.st).map(([k,v])=>`<div class="ln">+${stTxt(v)} ${SL[k]||k}</div>`).join("")}
    ${i.e?i.e.split(" | ").map(x=>`<div class="ln eq">${esc(x)}${i.eo?' <span class="mu">(texto de Classic, puede haber cambiado)</span>':""}</div>`).join(""):""}
    ${i.set?`<div class="ln" style="color:var(--q7)">${esc(i.set)}</div>`:""}
    ${i.cl?`<div class="ln ${i.cl.split(/,\s*/).includes(CH.cls)?"":"red"}">Clases: ${esc(i.cl)}</div>`:""}
@@ -358,7 +359,7 @@ function filterSearch(){
   return r;
 }
 
-function statLine(i,hl){return Object.entries(i.st).map(([k,v])=>`<span class="${hl&&hl.has(k)?"hit":""}">+${v} ${SL[k]||k}</span>`).join("");}
+function statLine(i,hl){return Object.entries(i.st).map(([k,v])=>`<span class="${hl&&hl.has(k)?"hit":""}">+${stTxt(v)} ${SL[k]||k}</span>`).join("");}
 function fxLine(i,hl){if(!i.e)return "";const tags=[...(i._fx||[])].filter(k=>k!=="any");const show=hl&&hl.size?tags.filter(k=>hl.has(k)):tags.slice(0,2);const list=show.length?show:["any"];return list.map(k=>`<span class="${hl&&hl.has(k)?"hit":""}" style="color:var(--ok)" title="${esc(i.e)}">✦ ${FXL[k]||"Efecto"}</span>`).join("");}
 
 function render(more){
@@ -414,7 +415,7 @@ function runCommand(){
   shown=PAGE;render();
 }
 async function copyRes(){
-  const txt=lastRes.slice(0,500).map(i=>`${i.n} [${TL[key(i)]||i.t}, ${SLOT_ES[i.s]||i.s}, niv ${i.r}] `+Object.entries(i.st).map(([k,v])=>`+${v} ${SL[k]||k}`).join(", ")+` — https://www.wowhead.com/forever/${WH}item=${i.i}`).join("\n");
+  const txt=lastRes.slice(0,500).map(i=>`${i.n} [${TL[key(i)]||i.t}, ${SLOT_ES[i.s]||i.s}, niv ${i.r}] `+Object.entries(i.st).map(([k,v])=>`+${stTxt(v)} ${SL[k]||k}`).join(", ")+` — https://www.wowhead.com/forever/${WH}item=${i.i}`).join("\n");
   const b=$("copyBtn"),o=b.textContent;try{await navigator.clipboard.writeText(txt||"(sin resultados)");b.textContent=lastRes.length>500?"Copiados los 500 primeros":"¡Copiado!";}catch{b.textContent="No se pudo copiar";}setTimeout(()=>b.textContent=o,1600);
 }
 
