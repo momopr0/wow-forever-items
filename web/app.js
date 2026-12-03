@@ -502,8 +502,9 @@ function renderTotals(){
   $("stPrim").innerHTML=[["str","Fuerza"],["agi","Agilidad"],["sta","Aguante"],["int","Intelecto"],["spi","Espíritu"]].map(([k,n])=>{const a=A[k];
     return `<div class="sr"><span>${n}</span><span><span class="v">${a.total}</span>${a.gear?`<span class="g">(+${a.gear})</span>`:""}${a.racial?`<span class="g" style="color:#9fd6ff">(+${a.racial} racial)</span>`:""}${a.tal?`<span class="g" style="color:var(--gold2)">(+${a.tal} tal.)</span>`:""}</span></div>`;}).join("");
   const est=S.lvl<60?" (est.)":"";
+  const armorRow=row("Armadura",S.armor.toLocaleString(EN?"en":"es"),esc(`${EN?"items":"objetos"} ${S.armorItems} + ${EN?"agility":"agilidad"} ×2 = ${A.agi.total*2}${S.t.barm?` + ${S.t.barm}`:""}`));
   const rows=[row("Vida",S.hp.toLocaleString(EN?"en":"es")),S.mana?row("Maná",S.mana.toLocaleString(EN?"en":"es")):"",
-    row("Armadura",S.armor.toLocaleString(EN?"en":"es"),esc(`${EN?"items":"objetos"} ${S.armorItems} + ${EN?"agility":"agilidad"} ×2 = ${A.agi.total*2}${S.t.barm?` + ${S.t.barm}`:""}`)),
+    armorRow,
     row("Poder de ataque",S.ap,esc(`base ${S.apBase} + ${EN?"strength":"fuerza"} ${S.apStr}${S.apAgi?` + ${EN?"agility":"agilidad"} ${S.apAgi}`:""}${S.t.ap?` + ${EN?"gear":"equipo"} ${S.t.ap}`:""}`),S.apTal?"+"+S.apTal:""),
     S.rap!==undefined?row("P. ataque a distancia",S.rap):"",
     row("Crítico físico",N(S.mcrit)+" %"+est,tipTxt(S.mcritParts),S.M.mcrit?"+"+N(S.M.mcrit)+" %":""),
@@ -512,16 +513,18 @@ function renderTotals(){
     S.dmg?row("Daño con hechizos",S.dmg,"",S.sdT?"+"+S.sdT:""):"",S.heal?row("Sanación",S.heal,"",S.healT?"+"+S.healT:""):"",
     S.haste?row("Celeridad",N(S.haste)+" %"+est):"",S.exp?row("Pericia",N(S.exp)+" %"+est):""].join("");
   $("stCombat").innerHTML=rows;
-  const drows=[row("Defensa",S.defense,esc(`${S.lvl}×5${S.defense-S.lvl*5?` + ${S.defense-S.lvl*5}`:""}`),S.M.def?"+"+S.M.def:""),
+  const resRows=[["rfire","Res. fuego"],["rfrost","Res. escarcha"],["rnat","Res. naturaleza"],["rsha","Res. sombra"],["rarc","Res. arcano"]].filter(([k])=>S.t[k]).map(([k,n])=>row(n,Math.round(S.t[k]))).join("");
+  const drows=[armorRow,row("Defensa",S.defense,esc(`${S.lvl}×5${S.defense-S.lvl*5?` + ${S.defense-S.lvl*5}`:""}`),S.M.def?"+"+S.M.def:""),
     row("Esquivar",N(S.dodge)+" %",tipTxt(S.dodgeParts)+esc(` — ${N(S.dodgePerAgi,4)} % ${EN?"per agility":"por agilidad"} (${N(1/S.dodgePerAgi,1)} ${EN?"agi per 1%":"agi = 1 %"})`),S.M.dodge?"+"+N(S.M.dodge)+" %":""),
     S.canParry?row("Parada",N(S.parry)+" %",tipTxt(S.parryParts),S.M.parry?"+"+N(S.M.parry)+" %":""):"",
     S.canBlock?row("Bloqueo",N(S.block)+" %",tipTxt(S.blockParts),S.M.block?"+"+N(S.M.block)+" %":""):"",
     S.canBlock?row("Valor de bloqueo",S.blockValue,esc(`${EN?"strength":"fuerza"}/20 − 1${S.t.bv?` + ${S.t.bv}`:""}`)):"",
     S.mana?row("Maná/5 s (sin lanzar)",Math.round(S.regenOut),esc(`5 × (6,25 + ${EN?"spirit":"espíritu"} ${A.spi.total}/8)${S.t.mp5?` + mp5 ${S.t.mp5}`:""}`)):"",
-    S.mana?row("Maná/5 s (lanzando)",Math.round(S.regenCast),esc(`${S.M.castRegen} % ${EN?"of spirit regen":"de la regen. por espíritu"}${S.t.mp5?` + mp5 ${S.t.mp5}`:""}`),S.M.castRegen?"+"+S.M.castRegen+" %":""):""].join("");
+    S.mana?row("Maná/5 s (lanzando)",Math.round(S.regenCast),esc(`${S.M.castRegen} % ${EN?"of spirit regen":"de la regen. por espíritu"}${S.t.mp5?` + mp5 ${S.t.mp5}`:""}`),S.M.castRegen?"+"+S.M.castRegen+" %":""):"",
+    resRows].join("");
   $("stDef").innerHTML=drows;
   const t=S.t;const other=Object.entries(t).filter(([k])=>!["str","agi","sta","int","spi"].includes(k));
-  $("stOther").innerHTML=other.length?other.map(([k,v])=>`<div class="sr"><span>${SL[k]||k}</span><span class="v up">+${v}</span></div>`).join(""):`<div class="note">Ponte items para ver sus estadísticas aquí.</div>`;
+  $("stOther").innerHTML=other.length?other.map(([k,v])=>`<div class="sr"><span>${SL[k]||k}</span><span class="v up">+${Math.round(v)}</span></div>`).join(""):`<div class="note">Ponte items para ver sus estadísticas aquí.</div>`;
   const {fxText}=statCtx();const M=S.M;const se=Object.entries(S.sets);
   $("stSets").innerHTML=(se.length?se.map(([n,c])=>`<div style="margin-bottom:3px"><span class="q7">${esc(n)}</span> — ${c} pieza${c>1?"s":""}</div>`).join(""):"Ningún set equipado.")+
     `<div style="margin-top:10px"><b style="color:var(--gold)">Talentos que suman stats:</b>${M.items.length?M.items.map(it=>`<div class="talfx"><div><span style="color:var(--gold2);font-weight:600">${esc(it.name)}</span></div><div class="note">${esc(it.desc)}</div><div class="up" style="font-weight:600">→ ${esc(it.fx.map(f=>fxText(f,true)).join(" · "))}</div></div>`).join(""):' <span class="note">ninguno (ve a la pestaña Talentos)</span>'}</div>`;
@@ -1121,7 +1124,7 @@ function buildChat(){
     const txt=raw.trim();if(!txt)return;
     log.innerHTML="";
     addMsg("user",esc(txt));inp.value="";$("chatSend").disabled=true;
-    const waitEl=document.createElement("div");waitEl.className="chat-msg bot";waitEl.textContent=EN?"Searching in AI…":"Buscando en IA…";log.appendChild(waitEl);
+    const waitEl=document.createElement("div");waitEl.className="chat-msg bot";waitEl.textContent=EN?"Searching our database…":"Buscando en nuestra base de datos…";log.appendChild(waitEl);
     let cfg=await askOllama(txt),usedAI=!!cfg;
     waitEl.remove();
     const fb=parseGearIntent(txt);
